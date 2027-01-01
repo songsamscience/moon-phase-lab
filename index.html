@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
-<meta name="version" content="1.0">
+<meta name="version" content="1.01">
 <meta name="description" content="공과 전등 모형으로 여덟 위치의 달을 촬영하고, 위에서 본 궤도에서 달을 끌며 지구에서 본 달의 모양과 이름, 음력 날짜를 잇는 중학교 과학 가상실험실">
 <meta property="og:title" content="송쌤과학 가상실험실 | 달의 위상 변화">
 <meta property="og:description" content="달은 늘 절반이 밝은데 왜 모양이 바뀌어 보일까요? 궤도 위의 달을 끌며 지구에서 본 달의 모양을 찾아요">
@@ -1868,6 +1868,24 @@ const Scenes = (() => {
     return ro;
   }
   function seeded(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+  /* 끌기를 끝내는 한 곳(7-7과 같은 방식). 손을 떼는 신호가 끊겨도(다른 창 · 탭 · 화면 전환 · Esc · 밖에서 단추를 떼고 돌아옴) 끌던 것이 남거나 계속 따라오지 않게 한다.
+     끄는 쪽은 시작할 때 Drag.on(e, 끝맺음, 포인터를 붙잡은 요소), 스스로 끝낼 때 Drag.off(pointerId)를 부른다.
+     요소를 넘기지 않은 끌기는 window에서 직접 듣는 것이라 pointerup·pointercancel은 그쪽에 맡긴다(여기서 먼저 끝내면 놓기가 되지 않는다) */
+  const Drag = (() => {
+    const live = new globalThis.Map();   // pointerId → { type, end, node }
+    const off = id => { live.delete(id); };
+    const stop = (pick = () => true) => { [...live].forEach(([id, d]) => { if (live.get(id) === d && pick(id, d)) { live.delete(id); d.end(); } }); };
+    const on = (e, end, node) => { stop(id => id === e.pointerId); live.set(e.pointerId, { type: e.pointerType, end, node }); };
+    window.addEventListener('pointerdown', e => { if (e.isPrimary) stop((id, d) => d.type === e.pointerType); }, true);                          // 새로 누르면 앞의 끌기는 이미 끝난 것이다
+    window.addEventListener('pointermove', e => { if (e.pointerType !== 'touch' && e.buttons === 0) stop(id => id === e.pointerId); }, true);     // 단추를 뗀 채 움직이고 있다
+    ['pointerup', 'pointercancel'].forEach(v => window.addEventListener(v, e => stop((id, d) => id === e.pointerId && !!d.node)));                 // 끌던 물체가 먼저 처리한 뒤에도 남아 있을 때만
+    window.addEventListener('lostpointercapture', e => stop((id, d) => id === e.pointerId && !!d.node && !d.node.hasPointerCapture(id)));          // 다시 그려져 사라진 다른 그림의 신호는 듣지 않는다
+    window.addEventListener('blur', e => { if (e.target === window) stop(); });
+    window.addEventListener('pagehide', () => stop());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+    window.addEventListener('keydown', e => { if (e.key === 'Escape' && live.size) { e.preventDefault(); e.stopPropagation(); stop(); } }, true);
+    return { on, off, stop };
+  })();
   /* 끌기: 포인터 캡처. SVG 안 요소는 touch-action이 듣지 않아 touchstart를 막는다 */
   function bindDrag(node, svg, onStart, onMove, onEnd) {
     node.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
@@ -1878,8 +1896,9 @@ const Scenes = (() => {
       const ctx = onStart(SS.svgPoint(svg, e.clientX, e.clientY)) || {};
       try { node.setPointerCapture(e.pointerId); } catch (err) { }
       const mv = ev => onMove(SS.svgPoint(svg, ev.clientX, ev.clientY), ctx);
-      const up = () => { node.removeEventListener('pointermove', mv); node.removeEventListener('pointerup', up); node.removeEventListener('pointercancel', up); if (onEnd) onEnd(ctx); };
+      const up = () => { Drag.off(e.pointerId); node.removeEventListener('pointermove', mv); node.removeEventListener('pointerup', up); node.removeEventListener('pointercancel', up); if (onEnd) onEnd(ctx); };
       node.addEventListener('pointermove', mv); node.addEventListener('pointerup', up); node.addEventListener('pointercancel', up);
+      Drag.on(e, up, node);
     });
   }
   /* 장면 위 배지(둥근 바탕 + 글자). o: {px, right, bottom, cls} — x,y는 왼쪽 위(right면 오른쪽, bottom이면 아래 기준) */
@@ -2582,7 +2601,7 @@ const Scenes = (() => {
     };
   }
 
-  return { Orbit: OrbitScene, Calendar: CalendarScene, Classroom, camState, photoSvg, photoOf, CR, SPOT_NOTE, spotOf, textW };
+  return { Drag, Orbit: OrbitScene, Calendar: CalendarScene, Classroom, camState, photoSvg, photoOf, CR, SPOT_NOTE, spotOf, textW };
 })();
 
 /* ═══════ 달의 위상 변화 — 상태 문장 · 탐구 질문 · 간이 실험 · 원리 카드 · 도움말 ═══════
@@ -2748,7 +2767,7 @@ const HELP = {
 };
 
 /* ───────── 달의 위상 변화 — 공과 전등 모형 · 궤도와 위상 · 달 달력 · 탐구 질문 ───────── */
-const APP_VERSION = '1.0', APP_DATE = '2026-12-10';
+const APP_VERSION = '1.01', APP_DATE = '2027-01-02';
 const { $, $$, icon, toast, announce, store } = SS;
 const NARROW = matchMedia('(max-width:860px)');
 const narrow = () => NARROW.matches;
@@ -2784,7 +2803,7 @@ SS.init({
   theory: () => theoryHtml({ photos: S.photos.filter(Boolean).length, deg: S.deg }),
   capture: id => captureInfo(id),
   learnItems,
-  onScreen: id => { if (id === 'quest' && quest) quest.render(); breatheSoon(id); stopPlays(id); },
+  onScreen: id => { Scenes.Drag.stop(); if (id === 'quest' && quest) quest.render(); breatheSoon(id); stopPlays(id); },
   onWipe: wipeAll,
   onKey,
 });
