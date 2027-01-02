@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
-<meta name="version" content="1.20">
+<meta name="version" content="1.21">
 <meta name="description" content="공과 전등 모형으로 여덟 위치의 달을 촬영하고, 위에서 본 궤도에서 달을 끌며 지구에서 본 달의 모양과 이름, 음력 날짜를 잇고, 해 진 뒤 같은 시각에 본 달의 자리가 날마다 어떻게 옮겨 가는지 예상해 보는 중학교 과학 가상실험실">
 <meta property="og:title" content="송쌤과학 가상실험실 | 달의 위상 변화">
 <meta property="og:description" content="달은 늘 절반이 밝은데 왜 모양이 바뀌어 보일까요? 궤도 위의 달을 끌며 지구에서 본 달의 모양을 찾아요">
@@ -279,7 +279,7 @@ fieldset.opts legend{padding:0 6px;font:800 13px/1 var(--font-ui)}
   .tab[aria-selected="true"]{background:transparent;box-shadow:inset 0 2px 0 var(--accent)}
   .tab .badge{display:none}
   .two-cols{grid-template-columns:1fr}
-  .drawer{width:100vw;height:86dvh;margin:auto 0 0;border-left:0;border-top:1px solid var(--line-1);border-radius:var(--r-3) var(--r-3) 0 0}
+  .drawer{width:100vw;max-width:100%;height:86dvh;margin:auto 0 0;border-left:0;border-top:1px solid var(--line-1);border-radius:var(--r-3) var(--r-3) 0 0}
   .drawer.sheet{transform:translateY(24px)}
   @starting-style{.drawer.sheet[open]{transform:translateY(24px)}}
 }
@@ -809,6 +809,8 @@ figure.mini{margin:0;position:sticky;top:8px;border:1px solid var(--line-1);bord
   .lab-eve.eve-3d .stage-wrap{height:max(64svh,380px)}
   .lab-cal .stage-wrap.m3-on{height:54svh}
 }
+/* 가로로 든 휴대폰: 장면이 화면만큼 높으면 위에 붙이지 않는다(조작 단추가 그 밑에 깔린다) */
+@media (max-width:860px) and (max-height:520px){.lab-eve .stage-wrap{position:relative;top:auto}}
 
 </style>
 </head>
@@ -8843,7 +8845,7 @@ const View3D = (() => {
 })();
 
 /* ───────── 달의 위상 변화 — 공과 전등 모형 · 궤도와 위상 · 달 달력 · 탐구 질문 ───────── */
-const APP_VERSION = '1.20', APP_DATE = '2027-01-02';
+const APP_VERSION = '1.21', APP_DATE = '2027-01-02';
 const { $, $$, icon, toast, announce, store } = SS;
 const NARROW = matchMedia('(max-width:860px)');
 const narrow = () => NARROW.matches;
